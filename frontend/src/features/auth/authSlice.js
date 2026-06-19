@@ -27,8 +27,9 @@ export const login = createAsyncThunk(
       return { user: data.user, token: data.access_token };
     } catch (error) {
       // 401 means credentials wrong, 422 means format wrong
-      // If we are here with 401, it's a success in terms of format, but failure in credentials.
-      return rejectWithValue(error.response?.data?.message || error.response?.data?.detail || 'Login failed');
+      const data = error.response?.data;
+      const message = data?.message || (typeof data?.detail === 'string' ? data.detail : JSON.stringify(data?.detail)) || 'Login failed';
+      return rejectWithValue(String(message));
     }
   }
 );

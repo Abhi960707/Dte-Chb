@@ -7,9 +7,15 @@ const extractErrorMessage = (error) => {
     if (Array.isArray(detail)) {
       return detail.map(d => `${d.loc.join('.')}: ${d.msg}`).join(', ');
     }
-    return detail;
+    if (typeof detail === 'object' && detail !== null) {
+      return detail.message || JSON.stringify(detail);
+    }
+    return String(detail);
   }
-  return error.response?.data?.message || error.message || 'An unknown error occurred';
+  if (error.response?.data?.message) {
+    return String(error.response.data.message);
+  }
+  return error.message || 'An unknown error occurred';
 };
 
 // --- Rate Management ---

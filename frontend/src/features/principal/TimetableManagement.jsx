@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Button, Input, Select } from '../../components/common/UIComponents';
 import { fetchTimetable, createTimetable, updateTimetableSlot } from '../faculty/attendanceSlice';
+import { fetchCourses } from '../admin/courseSlice';
 import { getFaculties } from './facultySlice';
 import toast from 'react-hot-toast';
 import { cn } from '../../utils/cn';
@@ -31,8 +32,11 @@ const LECTURE_TYPES = [
 const TimetableManagement = () => {
   const dispatch = useDispatch();
   const { timetable, loading } = useSelector((state) => state.attendance);
+  const { courses = [] } = useSelector((state) => state.courses);
   const { facultyList } = useSelector((state) => state.faculty);
   const { user } = useSelector((state) => state.auth);
+
+  const [selectedCourse, setSelectedCourse] = useState('');
 
   const [selectedFaculty, setSelectedFaculty] = useState('');
   const [selectedYear, setSelectedYear] = useState('2026-2027');
@@ -40,10 +44,22 @@ const TimetableManagement = () => {
   const [isEditing, setIsEditing] = useState(false);
 
   useEffect(() => {
-    if (facultyList.length === 0) {
-      dispatch(getFaculties({ page: 1, limit: 100 }));
+    if (user?.institution_id) {
+      dispatch(fetchCourses({ institutionId: user.institution_id }));
     }
-  }, [dispatch, facultyList.length]);
+  }, [dispatch, user?.institution_id]);
+
+  useEffect(() => {
+    if (user?.institution_id && selectedCourse && selectedYear) {
+      dispatch(getFaculties({ 
+        institution_id: user.institution_id, 
+        course_id: selectedCourse,
+        academic_year: selectedYear,
+        page: 1, 
+        limit: 100 
+      }));
+    }
+  }, [dispatch, user?.institution_id, selectedCourse, selectedYear]);
 
   useEffect(() => {
     if (selectedFaculty && selectedYear) {
@@ -148,9 +164,31 @@ const TimetableManagement = () => {
       <div className="bg-white border border-slate-200 rounded-[2rem] p-8 shadow-sm">
         <div className="flex flex-col lg:flex-row lg:items-center gap-6">
           <div className="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center flex-shrink-0">
-            <User size={28} />
+            <BookOpen size={28} />
           </div>
           
+          <div className="flex-1">
+            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Target Course</label>
+            <div className="relative">
+              <select 
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-4 text-sm font-black outline-none focus:border-indigo-500 appearance-none cursor-pointer"
+                value={selectedCourse}
+                onChange={(e) => {
+                  setSelectedCourse(e.target.value);
+                  setSelectedFaculty('');
+                }}
+              >
+                <option value="">Select Course...</option>
+                {courses.map(c => (
+                  <option key={c.id} value={c.id}>{c.name} ({c.level})</option>
+                ))}
+              </select>
+              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
+                <Filter size={16} className="text-slate-400" />
+              </div>
+            </div>
+          </div>
+
           <div className="flex-1">
             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Faculty Member</label>
             <div className="relative">
@@ -158,10 +196,11 @@ const TimetableManagement = () => {
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-4 text-sm font-black outline-none focus:border-indigo-500 appearance-none cursor-pointer"
                 value={selectedFaculty}
                 onChange={(e) => setSelectedFaculty(e.target.value)}
+                disabled={!selectedCourse}
               >
-                <option value="">Select Faculty...</option>
+                <option value="">{selectedCourse ? 'Select Faculty...' : 'Select Course First...'}</option>
                 {facultyList.map(f => (
-                  <option key={f.id} value={f.credential_id || f.id}>{f.name} ({f.department})</option>
+                  <option key={f.id} value={f.credential_id || f.id}>{f.full_name || f.name} ({f.designation})</option>
                 ))}
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">

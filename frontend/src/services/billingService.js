@@ -30,73 +30,73 @@ const billingService = {
   },
 
   generateBulk: async (bulkData) => {
-    const response = await api.post('/billing/generate/bulk', bulkData);
-    return response.data;
+    console.warn('generateBulk: Not yet implemented in MERN backend');
+    return {};
   },
 
   /**
    * Bill Submission & Approval
    */
   submitBill: async (billId) => {
-    const response = await api.post(`/billing/bills/${billId}/submit`);
+    const response = await api.post(`/billing/${billId}/submit`);
     return response.data;
   },
 
   approveBill: async (billId, approvalData) => {
-    const response = await api.post(`/billing/bills/${billId}/approve`, approvalData);
+    const response = await api.post(`/billing/${billId}/approve`, approvalData);
     return response.data;
   },
 
   getBillApprovals: async (billId) => {
-    const response = await api.get(`/billing/bills/${billId}/approvals`);
-    return response.data;
+    // Approval history is embedded in bill detail response
+    const response = await api.get(`/billing/${billId}`);
+    return response.data.approval_history || [];
   },
 
   /**
    * Viewing Bills
    */
   listBills: async (filters = {}) => {
-    const response = await api.get('/billing/bills', { params: filters });
+    const response = await api.get('/billing', { params: filters });
     return response.data;
   },
 
   getBillDetail: async (billId) => {
-    const response = await api.get(`/billing/bills/${billId}`);
+    const response = await api.get(`/billing/${billId}`);
     return response.data;
   },
 
   getBillSummary: async (institutionId, academicYear, month) => {
-    const params = { institution_id: institutionId, academic_year: academicYear, month };
-    const response = await api.get('/billing/bills/summary', { params });
-    return response.data;
+    console.warn('getBillSummary: Not yet implemented in MERN backend');
+    return {};
   },
 
   regenerateBill: async (billId) => {
-    const response = await api.post(`/billing/bills/${billId}/regenerate`);
-    return response.data;
+    console.warn('regenerateBill: Not yet implemented in MERN backend');
+    return {};
   },
 
   /**
-   * AI Features
+   * AI Features – stubs
    */
   aiValidateBill: async (billId) => {
-    const response = await api.post(`/billing/${billId}/ai-validate`);
-    return response.data;
+    console.warn('aiValidateBill: Not yet implemented in MERN backend');
+    return {};
   },
 
   getAiReadiness: async (billId) => {
-    const response = await api.get(`/billing/${billId}/ai-readiness`);
-    return response.data;
+    console.warn('getAiReadiness: Not yet implemented in MERN backend');
+    return {};
   },
 
   getAiMonitor: async () => {
-    const response = await api.get('/billing/ai-monitor');
-    return response.data;
+    console.warn('getAiMonitor: Not yet implemented in MERN backend');
+    return {};
   },
 
   createAiSnapshot: async (billId) => {
-    const response = await api.post(`/billing/${billId}/ai-snapshot`);
-    return response.data;
+    console.warn('createAiSnapshot: Not yet implemented in MERN backend');
+    return {};
   }
 };
 

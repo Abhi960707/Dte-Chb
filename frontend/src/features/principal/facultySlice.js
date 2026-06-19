@@ -1,6 +1,23 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../services/api';
 
+const extractErrorMessage = (error) => {
+  if (error.response?.data?.detail) {
+    const detail = error.response.data.detail;
+    if (Array.isArray(detail)) {
+      return detail.map(d => `${d.loc[d.loc.length - 1]}: ${d.msg}`).join(', ');
+    }
+    if (typeof detail === 'object' && detail !== null) {
+      return detail.message || JSON.stringify(detail);
+    }
+    return String(detail);
+  }
+  if (error.response?.data?.message) {
+    return String(error.response.data.message);
+  }
+  return error.message || 'An unknown error occurred';
+};
+
 // Async Thunks
 export const getFaculties = createAsyncThunk(
   'faculty/getFaculties',
@@ -16,7 +33,7 @@ export const getFaculties = createAsyncThunk(
       const response = await api.get(`/vacancies/faculty?${queryParams.toString()}`);
       return response.data; // { status, data: [], total, total_pages, current_page }
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || 'Failed to fetch faculties');
+      return rejectWithValue(extractErrorMessage(err));
     }
   }
 );
@@ -28,7 +45,7 @@ export const addFaculty = createAsyncThunk(
       const response = await api.post('/vacancies/faculty', payload);
       return response.data?.data || response.data;
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || 'Failed to add faculty');
+      return rejectWithValue(extractErrorMessage(err));
     }
   }
 );
@@ -40,7 +57,7 @@ export const updateFaculty = createAsyncThunk(
       const response = await api.put(`/vacancies/faculty/${id}`, payload);
       return response.data?.data || response.data;
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || 'Failed to update faculty');
+      return rejectWithValue(extractErrorMessage(err));
     }
   }
 );
@@ -52,7 +69,7 @@ export const deleteFaculty = createAsyncThunk(
       await api.delete(`/vacancies/faculty/${id}?reason=REMOVED_BY_PRINCIPAL`);
       return id;
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || 'Failed to delete faculty');
+      return rejectWithValue(extractErrorMessage(err));
     }
   }
 );

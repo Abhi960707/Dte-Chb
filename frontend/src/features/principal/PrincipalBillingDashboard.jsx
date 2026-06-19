@@ -44,6 +44,7 @@ import {
   resetBillingStatus, 
   setPage 
 } from '../admin/billingSlice';
+import { fetchCourses } from '../admin/courseSlice';
 import { getFaculties } from './facultySlice';
 import toast from 'react-hot-toast';
 
@@ -63,6 +64,7 @@ const PrincipalBillingDashboard = () => {
     success, 
     error 
   } = useSelector((state) => state.billing);
+  const { courses = [] } = useSelector((state) => state.courses);
   const { facultyList, loading: facultyLoading } = useSelector((state) => state.faculty);
 
   const [isGenModalOpen, setIsGenModalOpen] = useState(false);
@@ -76,14 +78,16 @@ const PrincipalBillingDashboard = () => {
     faculty_credential_id: '',
     period_start: '',
     period_end: '',
-    academic_year: '2026-2027'
+    academic_year: '2026-2027',
+    course_id: ''
   });
 
   const [bulkData, setBulkData] = useState({
     institution_id: '',
     period_start: '',
     period_end: '',
-    academic_year: '2026-2027'
+    academic_year: '2026-2027',
+    course_id: ''
   });
 
   const [approveData, setApproveData] = useState({
@@ -102,13 +106,22 @@ const PrincipalBillingDashboard = () => {
       dispatch(fetchBillingSummary({
         institution_id: user.institution_id
       }));
-      dispatch(getFaculties({ 
-        institution_id: user.institution_id, 
-        limit: 1000 
-      }));
+      dispatch(fetchCourses({ institutionId: user.institution_id }));
       setBulkData(prev => ({ ...prev, institution_id: user.institution_id }));
     }
   }, [dispatch, user, page, limit]);
+
+  // Fetch faculties when course/academic year changes in modal
+  useEffect(() => {
+    if (user?.institution_id && genData.course_id && genData.academic_year && isGenModalOpen) {
+      dispatch(getFaculties({ 
+        institution_id: user.institution_id, 
+        course_id: genData.course_id,
+        academic_year: genData.academic_year,
+        limit: 100 
+      }));
+    }
+  }, [dispatch, user, genData.course_id, genData.academic_year, isGenModalOpen]);
 
   useEffect(() => {
     if (success) {
@@ -134,13 +147,15 @@ const PrincipalBillingDashboard = () => {
       faculty_credential_id: '',
       period_start: '',
       period_end: '',
-      academic_year: '2026-2027'
+      academic_year: '2026-2027',
+      course_id: ''
     });
     setBulkData({
       institution_id: user?.institution_id || '',
       period_start: '',
       period_end: '',
-      academic_year: '2026-2027'
+      academic_year: '2026-2027',
+      course_id: ''
     });
     setApproveData({
       action: 'APPROVE',
@@ -587,6 +602,28 @@ const PrincipalBillingDashboard = () => {
         <form onSubmit={handleGenerate} className="space-y-6 p-1">
           <div className="space-y-4">
             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center">
+              <Layers size={14} className="mr-2 text-indigo-500" /> Target Course
+            </label>
+            <div className="relative">
+              <select 
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold outline-none focus:border-indigo-500 appearance-none cursor-pointer"
+                value={genData.course_id}
+                onChange={(e) => setGenData({...genData, course_id: e.target.value, faculty_credential_id: ''})}
+                required
+              >
+                <option value="">Select a Course...</option>
+                {courses.map(c => (
+                  <option key={c.id} value={c.id}>{c.name} ({c.level})</option>
+                ))}
+              </select>
+              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                <ChevronLeft className="-rotate-90" size={14} />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center">
               <Users size={14} className="mr-2 text-indigo-500" /> Target Faculty
             </label>
             <div className="relative">
@@ -596,9 +633,9 @@ const PrincipalBillingDashboard = () => {
                 onChange={(e) => setGenData({...genData, faculty_credential_id: e.target.value})}
                 required
               >
-                <option value="">Select a Faculty Member...</option>
+                <option value="">{genData.course_id ? 'Select a Faculty Member...' : 'Select Course First...'}</option>
                 {facultyList.map(f => (
-                  <option key={f.id} value={f.id}>{f.name} ({f.designation})</option>
+                  <option key={f.id} value={f.id}>{f.full_name || f.name} ({f.designation})</option>
                 ))}
               </select>
               <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
@@ -672,8 +709,30 @@ const PrincipalBillingDashboard = () => {
           <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 flex items-start">
             <Info size={20} className="text-indigo-600 mr-3 mt-0.5" />
             <p className="text-xs font-bold text-indigo-900 leading-relaxed">
-              This will generate honorarium bills for <span className="font-black underline">ALL active faculty members</span> in your institution for the selected period.
+              This will generate honorarium bills for <span className="font-black underline">ALL active faculty members</span> in the selected course for the selected period.
             </p>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center">
+              <Layers size={14} className="mr-2 text-indigo-500" /> Target Course
+            </label>
+            <div className="relative">
+              <select 
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold outline-none focus:border-indigo-500 appearance-none cursor-pointer"
+                value={bulkData.course_id}
+                onChange={(e) => setBulkData({...bulkData, course_id: e.target.value})}
+                required
+              >
+                <option value="">Select a Course...</option>
+                {courses.map(c => (
+                  <option key={c.id} value={c.id}>{c.name} ({c.level})</option>
+                ))}
+              </select>
+              <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                <ChevronLeft className="-rotate-90" size={14} />
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">

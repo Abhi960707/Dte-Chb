@@ -2,13 +2,12 @@ import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { login } from '../features/auth/authSlice';
-import { ROLES, DASHBOARD_ROUTES } from '../constants/roles';
-import { LayoutDashboard, ShieldCheck, UserCircle, School, Info } from 'lucide-react';
-import { cn } from '../utils/cn';
+import { DASHBOARD_ROUTES } from '../constants/roles';
+import { School } from 'lucide-react';
 
 const LoginPage = () => {
   const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('password123'); // Default for demo
+  const [password, setPassword] = useState('');
   
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -90,15 +89,12 @@ const LoginPage = () => {
                   className="w-full px-4 py-2.5 rounded-lg border border-border bg-background focus:ring-2 focus:ring-accent focus:border-accent outline-none transition-all"
                   placeholder="••••••••"
                 />
-                <div className="text-right mt-1.5">
-                  <a href="#" className="text-xs text-accent hover:underline font-medium">Forgot password?</a>
-                </div>
               </div>
             </div>
 
             {error && (
               <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 text-sm">
-                {error}
+                {String(error)}
               </div>
             )}
 
@@ -123,7 +119,7 @@ const LoginPage = () => {
               OR
             </p>
             <p className="text-sm text-secondary">
-              Institutional user? <a href="#" className="text-slate-900 font-semibold hover:underline">Contact Admin</a>
+              Institutional user? Contact Admin for access.
             </p>
           </div>
         </div>
